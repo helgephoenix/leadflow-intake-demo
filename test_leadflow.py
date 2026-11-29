@@ -15,6 +15,48 @@ class TestLeadFlow(unittest.TestCase):
     def test_invalid(self):
         self.assertEqual(self.store.add({"name":"X","email":"bad"})[0],400)
         self.assertEqual(self.store.add({"name":"X","email":"x@example.org","budget_usd":-1})[0],400)
+    def test_nonfinite_and_enormous_budgets_are_rejected(self):
+        for bad in [float("nan"), float("inf"), -float("inf"), 10 ** 1000]:
+            with self.subTest(budget=repr(bad)[:25]):
+                status, result = self.store.add({
+                    "name": "Test", "email": "test@example.org",
+                    "budget_usd": bad,
+                })
+                self.assertEqual(status, 400, result)
+        self.assertEqual(self.store.health()["leads"], 0)
+
+    def test_invalid_unicode_is_rejected_cleanly(self):
+        for field in ("name", "email", "source", "company", "message"):
+            data = {"name": "Safe", "email": "safe@example.org", "source": "web"}
+            data[field] = "bad" + chr(0xD800)
+            with self.subTest(field=field):
+                status, result = self.store.add(data)
+                self.assertEqual(status, 400, result)
+        self.assertEqual(self.store.health()["leads"], 0)
+
+    def test_http_rejects_nonfinite_budgets_and_surrogates(self):
+        server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(self.store))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            bodies = [
+                '{"name":"Bad","email":"bad@example.org","budget_usd":' + v + '}'
+                for v in ("NaN", "Infinity", "-Infinity", "1e400")
+            ]
+            bodies.append('{"name":"\\ud800","email":"bad@example.org"}')
+            for body in bodies:
+                with self.subTest(body=body):
+                    conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=3)
+                    conn.request("POST", "/leads", body, {"Content-Type": "application/json"})
+                    response = conn.getresponse()
+                    self.assertEqual(response.status, 400)
+                    response.read()
+                    conn.close()
+            self.assertEqual(self.store.health()["leads"], 0)
+        finally:
+            server.shutdown()
+            server.server_close()
+
     def test_high_priority(self):
         self.store.add({"name":"X","email":"x@example.org","budget_usd":500})
         self.assertEqual(self.store.health()["pending"],1)
