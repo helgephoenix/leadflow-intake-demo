@@ -21,3 +21,26 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Run unit and loopback HTTP tests
         run: python -m unittest -v test_leadflow.py
+
+  release-bundle:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test deterministic packaging and extracted HTTP service
+        run: python -B -m unittest -v test_release.py
+      - name: Build and verify offline release archive
+        run: |
+          python -B build_release.py
+          python -B build_release.py --verify dist/LeadFlow-offline-v0.2.0.zip
+          sha256sum dist/LeadFlow-offline-v0.2.0.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LeadFlow-offline-v0.2.0
+          path: dist/LeadFlow-offline-v0.2.0.zip
+          if-no-files-found: error
+          retention-days: 30
