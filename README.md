@@ -15,12 +15,20 @@ Sample request:
 
 The POST endpoint returns 201 for a new lead and 200 for an email+source duplicate. GET /health shows counts. High-priority leads create **unsent** outbox events.
 
-### Fixed-scope freelance service
+### Request a small paid automation pilot
 
-For a client-approved first milestone: integrate one lead source with one destination (CRM, Airtable, Google Sheets or another API); include validation, idempotency, error logging, a runnable test, and a handover. I can provide a scope and estimate based on sample payloads and credentials supplied securely by the client.
+This project is a **tested, synthetic portfolio demonstration**, not a production installation or evidence of prior paid-client delivery.
+
+For a paid first milestone, a client can request one intake source connected to one approved destination (CRM, Airtable, Google Sheets or an API). The agreed deliverables can include input validation, idempotent duplicate handling, error logging, a reproducible test, and a written handover. The exact quotation depends on the real payload, requirements, and deployment constraints.
+
+- **Services and indicative fixed-price pilots:** [Mira Val — Paid Pilots](https://github.com/helgephoenix/mira-val-python-data-quality/blob/main/PAID_PILOTS.md)
+- **Live fictional example:** [Mail-to-Sheet interactive demo](https://helgephoenix.github.io/mira-val-python-data-quality/mail-sheet-pilot/)
+- **Request a quote:** [miravaloff@gmail.com](mailto:miravaloff@gmail.com?subject=Automation%20pilot%20quote)
+
+In the enquiry, specify only the workflow problem, approximate input volume, desired output, deadline and budget. Do not email account credentials, client records or production secrets. Any real-data handling, milestone price, access scope and payment terms require separate approval.
 
 ### Transparency and safety
 
 This is an independently tested **demonstration**, not a claim of prior paying-client delivery. The web server binds to 127.0.0.1, **not the internet**, and does not send real email/SMS or contact a CRM. Data is stored in local SQLite; only synthetic records should be used for tests. A live deployment would need authentication, HTTPS, PII retention policies, consent, rate limits, secrets storage, and monitoring.
 
-To discuss a paid project, open a GitHub issue describing the technical problem without including customer data or secrets.
+For a quote, use the contact link above. A public GitHub issue is appropriate only for a technical bug without private details.
