@@ -32,3 +32,20 @@ In the enquiry, specify only the workflow problem, approximate input volume, des
 This is an independently tested **demonstration**, not a claim of prior paying-client delivery. The web server binds to 127.0.0.1, **not the internet**, and does not send real email/SMS or contact a CRM. Data is stored in local SQLite; only synthetic records should be used for tests. A live deployment would need authentication, HTTPS, PII retention policies, consent, rate limits, secrets storage, and monitoring.
 
 For a quote, use the contact link above. A public GitHub issue is appropriate only for a technical bug without private details.
+
+### Download a verified offline bundle
+
+On the [GitHub Actions page](https://github.com/helgephoenix/leadflow-intake-demo/actions), open a successful **Python standard-library tests** workflow run and download the `LeadFlow-offline-v0.2.0` artifact. GitHub may require you to sign in to download workflow artifacts.
+
+The ZIP is source-only and contains five allowlisted files plus `MANIFEST.json` with SHA-256 checksums; it never includes SQLite databases, customer records, API keys, `.env` files, or a public server. First use Python's built-in ZIP integrity check, then extract the archive into a new empty directory. From that directory, with the original ZIP retained one level above:
+
+```bash
+# Before extraction:
+python -m zipfile -t LeadFlow-offline-v0.2.0.zip
+# After extraction, in the new folder:
+python -B build_release.py --verify ../LeadFlow-offline-v0.2.0.zip
+python -B -m unittest -v test_leadflow.py
+python -B leadflow.py --db demo.db serve --port 8765
+```
+
+The manifest verifier checks every source checksum, exact member list and ZIP integrity. The build normalizes text to LF for reproducible Windows/Linux artifacts. The service remains bound to local loopback only; this is **not** an authenticated hosted deployment.
