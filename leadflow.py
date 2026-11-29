@@ -1,5 +1,5 @@
 """LeadFlow: zero-paid-API lead intake demo. Local loopback only."""
-import argparse, csv, hashlib, json, re, sqlite3
+import argparse, csv, hashlib, json, math, re, sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
@@ -54,8 +54,15 @@ class Store:
         budget = payload.get("budget_usd", 0)
         if not name or not EMAIL.fullmatch(email):
             return 400, {"error": "Valid name and email required"}
+        # Malformed JSON Unicode escapes must not reach SQLite or SHA-256 encoding.
+        if any(0xD800 <= ord(c) <= 0xDFFF
+               for value in (name, email, source, company, message) for c in value):
+            return 400, {"error": "Invalid Unicode"}
+        # Check range/finite values before int() to avoid NaN and Infinity exceptions.
         if (isinstance(budget, bool) or not isinstance(budget, (int, float))
-                or int(budget) != budget or not 0 <= budget <= 10_000_000):
+                or not 0 <= budget <= 10_000_000
+                or (isinstance(budget, float) and not math.isfinite(budget))
+                or int(budget) != budget):
             return 400, {"error": "Invalid budget"}
         budget = int(budget)
         priority = "HIGH" if budget >= 500 or (budget >= 200 and len(message) >= 35) else "NORMAL"
