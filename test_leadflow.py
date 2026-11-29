@@ -23,6 +23,40 @@ class TestLeadFlow(unittest.TestCase):
         p=Path(self.tmp.name)/"export.csv"
         self.store.export(p)
         self.assertIn("y@example.org",p.read_text())
+    def test_csv_formula_guard(self):
+        import csv
+        self.store.add({
+            "name": "=2+3",
+            "email": "formula@example.org",
+            "company": "\t@SUM(1,2)",
+            "source": "Web",
+            "budget_usd": 800,
+        })
+        path = Path(self.tmp.name)/"safe.csv"
+        self.store.export(path)
+        with path.open(encoding="utf-8", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["name"], "'=2+3")
+        self.assertEqual(rows[0]["company"], "'@SUM(1,2)")
+        self.assertEqual(rows[0]["email"], "formula@example.org")
+
+    def test_csv_safe_fields_remain_unchanged(self):
+        import csv
+        self.store.add({
+            "name": "Normal Person",
+            "email": "safe@example.org",
+            "company": "Example Ltd",
+            "budget_usd": 500,
+        })
+        path = Path(self.tmp.name)/"normal.csv"
+        self.store.export(path)
+        with path.open(encoding="utf-8", newline="") as stream:
+            row = next(csv.DictReader(stream))
+        self.assertEqual(row["name"], "Normal Person")
+        self.assertEqual(row["company"], "Example Ltd")
+        self.assertEqual(row["budget_usd"], "500")
+
     def test_real_http(self):
         server=ThreadingHTTPServer(("127.0.0.1",0),make_handler(self.store))
         thread=threading.Thread(target=server.serve_forever,daemon=True)

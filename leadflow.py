@@ -11,6 +11,13 @@ LIMIT = 64 * 1024
 def clean(value, limit):
     return " ".join(value.split())[:limit] if isinstance(value, str) else ""
 
+def csv_cell(value):
+    """Prevent exported text from becoming a spreadsheet formula on import."""
+    text = str(value)
+    if text.lstrip(" \t\r\n\ufeff").startswith(("=", "+", "-", "@")):
+        return "'" + text
+    return text
+
 class Store:
     def __init__(self, dbpath):
         self.dbpath = str(dbpath)
@@ -85,8 +92,11 @@ class Store:
         with self.connect() as db, open(filename, "w", newline="", encoding="utf-8") as f:
             w=csv.writer(f)
             w.writerow(["id","name","email","source","company","budget_usd","priority","created"])
-            w.writerows(db.execute(
-                "SELECT id,name,email,source,company,budget_usd,priority,created FROM leads ORDER BY id"))
+            w.writerows(
+                [csv_cell(value) for value in row]
+                for row in db.execute(
+                    "SELECT id,name,email,source,company,budget_usd,priority,created "
+                    "FROM leads ORDER BY id"))
 
 def make_handler(store):
     class API(BaseHTTPRequestHandler):
